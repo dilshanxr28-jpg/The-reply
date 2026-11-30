@@ -37,15 +37,63 @@
             return new Date().toLocaleTimeString();
         }
 
+        // Helper for browser/device details (iOS-safe with fallbacks)
+        function getExtraDeviceDetails() {
+            const details = [];
+
+            const lang = navigator.language || (navigator.languages && navigator.languages[0]);
+            if (lang) details.push(`🌐 Language: ${lang}`);
+
+            const screenRes = `${window.screen.width}x${window.screen.height} (@${window.devicePixelRatio || 1}x)`;
+            const orient = (window.screen.orientation && window.screen.orientation.type)
+                ? window.screen.orientation.type
+                : (window.innerWidth > window.innerHeight ? 'landscape' : 'portrait');
+            details.push(`🖥️ Screen: ${screenRes} (${orient})`);
+
+            try {
+                const sysTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+                if (sysTz) details.push(`🕰️ Device TZ: ${sysTz}`);
+            } catch (e) {}
+
+            // Note: iOS Safari generally restricts navigator.connection, so we show a clean fallback
+            const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+            if (conn && (conn.effectiveType || conn.type)) {
+                const netType = conn.effectiveType || conn.type;
+                const speed = conn.downlink ? ` (~${conn.downlink} Mbps)` : '';
+                details.push(`📶 Connection: ${netType}${speed}`);
+            } else {
+                details.push(`📶 Connection: Unavailable on iOS/Browser`);
+            }
+
+            return details.length ? '\n' + details.join('\n') : '';
+        }
+
         // Bulletproof Telegram Notification Sender
         async function sendTelegramNotification(message) {
             try {
                 let locationInfo = '\n📍 Location: Unknown';
+                let ipDetails = '';
+
                 try {
                     const ipResponse = await fetch('https://ipapi.co/json/');
                     const ipData = await ipResponse.json();
                     if (ipData.city && ipData.country_name) {
-                        locationInfo = `\n📍 Location: ${ipData.city}, ${ipData.country_name}`;
+                        const regionPart = ipData.region ? `, ${ipData.region}` : '';
+                        locationInfo = `\n📍 Location: ${ipData.city}${regionPart}, ${ipData.country_name}`;
+                    }
+
+                    const netLines = [];
+                    if (ipData.org) netLines.push(`🏢 Network Provider: ${ipData.org}`);
+                    if (ipData.ip) netLines.push(`🌍 Public IP: ${ipData.ip}`);
+                    if (ipData.latitude !== undefined && ipData.longitude !== undefined) {
+                        netLines.push(`🧭 Approx Coords: ${ipData.latitude}, ${ipData.longitude}`);
+                    }
+                    if (ipData.timezone) {
+                        const offsetPart = ipData.utc_offset ? ` (${ipData.utc_offset})` : '';
+                        netLines.push(`🕒 IP Timezone: ${ipData.timezone}${offsetPart}`);
+                    }
+                    if (netLines.length > 0) {
+                        ipDetails = '\n' + netLines.join('\n');
                     }
                 } catch (locErr) {
                     console.log('Location fetch skipped/blocked');
@@ -53,8 +101,9 @@
 
                 const device = getDeviceInfo();
                 const time = getTimeString();
+                const extraInfo = getExtraDeviceDetails();
 
-                const fullMessage = `${message}\n📱 Device: ${device}\n⏰ Time: ${time}${locationInfo}`;
+                const fullMessage = `${message}\n📱 Device: ${device}\n⏰ Time: ${time}${locationInfo}${ipDetails}${extraInfo}`;
                 const url = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`;
                 
                 await fetch(url, {
@@ -302,6 +351,74 @@
             <div id="q28-area" class="hidden-stage mt-8 text-center">
                 <p class="text-xs mb-4 text-yellow-400 uppercase tracking-widest">if there was any chance of us being together, will you accept me?</p>
                 <div class="space-y-2">
+                    <button class="btn-ofast for me, Be happy. Genuinely. And yes, make sure to check this again tomorrow"
+            </p>
+            <button id="btn-stop-27" class="btn-official" onclick="stop27th()">Thank You Bestie</button>
+            
+            <div id="q27-area" class="hidden-stage mt-8 text-center">
+                <p class="text-xs mb-4 uppercase tracking-widest">Are you excited for tomorrow?</p>
+                <div class="space-y-2">
+                    <button class="btn-official q27-btn" onclick="reply27(this, 'yeah that\'s the spirit!')">Obviously I am</button>
+                    <button class="btn-official q27-btn" onclick="reply27(this, 'wait, what? Why? If something\'s bothering you, you can always reach out to me and talk your heart out. Alright?')">Not sure</button>
+                </div>
+                <p id="reply-text-27" class="mt-6 italic text-yellow-500 text-sm"></p>
+                <button id="wait-btn" class="hidden-stage btn-official bg-pink-700 text-white mt-4" onclick="location.reload()">I'm waiting...</button>
+            </div>
+        </div>
+
+        <div id="section-28" class="hidden-stage glass-box fade-in">
+            <h1 class="font-bold text-lg text-center mb-6 uppercase tracking-tighter">A Very Happy Birthday Rida!! جنم دن مُبارک ہو ردا!!</h1>
+            <div class="text-[11px] space-y-4 leading-relaxed">
+                <p><strong>Finally you've turned 18!</strong> winning a number of hearts, breaking a few, catching all the achievements you can, trying to be the best, but still not too harsh on yourself, there might've been some chaos in your life, some deep joys, but in the end, all that matters is that you are happy and satisfied.</p>
+                
+                <!-- Interactive Memories Button & 11-Photo Scrollable Grid -->
+                <div class="text-center my-4">
+                    <button class="btn-official border-yellow-500 text-yellow-400" onclick="togglePhotos()">View Our Memories 📸</button>
+                    <div id="photo-container" style="display: none;" class="photo-grid">
+                        <img src="reply1.jpg" alt="Memory 1" onerror="this.style.display='none'">
+                        <img src="reply2.jpg" alt="Memory 2" onerror="this.style.display='none'">
+                        <img src="reply3.jpg" alt="Memory 3" onerror="this.style.display='none'">
+                        <img src="reply4.jpg" alt="Memory 4" onerror="this.style.display='none'">
+                        <img src="reply5.jpg" alt="Memory 5" onerror="this.style.display='none'">
+                        <img src="reply6.jpg" alt="Memory 6" onerror="this.style.display='none'">
+                        <img src="reply7.jpg" alt="Memory 7" onerror="this.style.display='none'">
+                        <img src="reply8.jpg" alt="Memory 8" onerror="this.style.display='none'">
+                        <img src="reply9.jpg" alt="Memory 9" onerror="this.style.display='none'">
+                        <img src="reply10.jpg" alt="Memory 10" onerror="this.style.display='none'">
+                        <img src="reply11.jpg" alt="Memory 11" class="col-span-2" onerror="this.style.display='none'">
+                    </div>
+                </div>
+
+                <p>This is me wishing you a birthday for the second time but still these 2 years felt like 20 years of connection, but just 2 months of experience. Anyways, Right now, I just want to express what you mean to me. You are the 'Maya' to my 'Wali', 'Junnu' to my 'Seenu', Beginning to my end, the heart to my body and the code for my html.</p>
+                <p>May God bless you not just with a long life but a very Prosperous, Happy, graceful and long life. Just so that you know, all my Du'as start with you, even those 30 days fasting, which was my first time, was for you. You are as important to me as Juliet was to Romeo, as Layla was to Majnu, Sun is for Earth and blood is for heart. All that I pray for is your wellness. If I had a thousand lives, I would still choose you, always, even if this was our story every time. Maybe, Just Maybe we can't meet in this life but even then, I'll wait for you. Even after death. Maybe in another life we'll meet again. (Hey I've added some small updates here, now if you want to tell me something without letting me know, then you can text me in this text box. That message won't reach me bit it'll give you a feeling that you've told me about that.)</p>
+                <p class="font-bold text-center text-sm mt-6">Again, wishing you a Very Happy Birthday, Mineyy❤️✨</p>
+                <p class="text-right text-yellow-500 font-bold mt-2">— Your Prince Charming</p>
+            </div>
+
+            <!-- Open When... Section -->
+            <div class="mt-8 text-center border-t border-yellow-500/30 pt-6">
+                <p class="text-xs mb-3 uppercase tracking-widest text-yellow-400">💌 Open When...</p>
+                <div class="envelope-grid">
+                    <button class="envelope-btn" onclick="openNote('When you\'re stressed', 'Take a deep breath, Mineyy. Close your eyes for a second and remember how capable you are. Whatever is stressing you out right now does not stand a chance against your smile. I am right here cheering for you, always.')">When you're stressed</button>
+                    <button class="envelope-btn" onclick="openNote('When you miss me', 'If you are reading this, it means you miss me. Well, guess what? I am probably missing you ten times more right now! Close your eyes, feel the warmth, and remember you carry a piece of my heart with you.')">When you miss me</button>
+                    <button class="envelope-btn" onclick="openNote('On a bad day', 'Some days are just heavy, and that is okay. You do not have to be strong every single second. But never forget that even on your darkest days, you are the brightest light in my life. Smile a little, okay?')">On a bad day</button>
+                    <button class="envelope-btn" onclick="openNote('When you need to smile', 'Remember that time... wait, just look in a mirror right now. That gorgeous smile of yours? Yeah, that is the exact reason why I fell for you. Keep wearing it like a crown, Princess.')">When you need a smile</button>
+                </div>
+                <div id="note-display" class="note-modal"></div>
+            </div>
+
+            <!-- Custom Message Box for Rida -->
+            <div class="mt-6 text-center border-t border-yellow-500/30 pt-4">
+                <p class="text-xs mb-2 text-yellow-400 uppercase tracking-widest">Leave a message for me 💬</p>
+                <input type="text" id="rida-message" placeholder="Type your heart out here..." class="w-full p-3 bg-black/30 border border-yellow-500/40 rounded-lg text-white text-xs mb-2 focus:outline-none">
+                <button class="btn-official border-yellow-500 text-yellow-400" onclick="sendCustomMessage()">Send to My Heart ❤️</button>
+            </div>
+            
+            <button id="btn-stop-28" class="btn-official border-yellow-500 text-yellow-500 mt-6" onclick="stop28th()">Thank You Prince Charming</button>
+
+            <div id="q28-area" class="hidden-stage mt-8 text-center">
+                <p class="text-xs mb-4 text-yellow-400 uppercase tracking-widest">if there was any chance of us being together, will you accept me?</p>
+                <div class="space-y-2">
                     <button class="btn-official q28-btn" onclick="finalFinish(this, 'I knew it! thank you Love.')">Definitely sure I will</button>
                     <button class="btn-official q28-btn" onclick="finalFinish(this, 'Ouch, C\'mon.. please at least confess it today🥺')">Surely but I'm never gonna tell you that</button>
                     <button class="btn-official q28-btn" onclick="finalFinish(this, 'That hurts, but I guess I can wait till it comes😶')">Maybe in next life?</button>
@@ -437,7 +554,7 @@
             const displayBox = document.getElementById('note-display');
             displayBox.style.display = 'block';
             displayBox.innerText = message;
-            sendTelegramNotification(`💌 Open When... She opened: "${title}"`);
+            sendTelegramNotification(`💌She opened: "${title}"`);
         }
 
         // Custom Message Sender for Rida
@@ -449,7 +566,7 @@
                 input.value = "";
                 alert("Your message has been safely delivered to him! ✨");
             } else {
-                alert("Please write something first, Mineyy! 🥺");
+                alert("Please write something first");
             }
         }
     </script>
