@@ -4,6 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>The Journey | ردا</title>
+
+    <!-- PWA Meta & Manifest -->
+    <meta name="theme-color" content="#FCE4EC">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="The Journey">
+    <link rel="manifest" href="manifest.json">
+
+    <!-- Preload Audio & Core Assets -->
+    <link rel="preload" href="phase1music.mp3" as="audio" type="audio/mpeg">
+    <link rel="preload" href="phase2music.mp3" as="audio" type="audio/mpeg">
+
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         // Verified Telegram Credentials
@@ -131,7 +143,7 @@
         * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         body { 
             font-family: 'Cinzel', serif; 
-            transition: background 1.5s ease; 
+            transition: background 1.5s ease, color 1.2s ease; 
             min-height: 100vh; 
             background-color: #FCE4EC; 
             display: flex;
@@ -140,6 +152,7 @@
             justify-content: flex-start;
             overflow-x: hidden;
             color: #4a0404;
+            scroll-behavior: smooth;
         }
         
         .theme-27 { background: linear-gradient(135deg, #4a0404 0%, #2d2d2d 100%) !important; color: #e2e2e2 !important; }
@@ -148,6 +161,7 @@
         .glass-box {
             background: rgba(255, 255, 255, 0.15);
             backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
             border: 1px solid rgba(255, 255, 255, 0.3);
             border-radius: 15px;
             width: 92%;
@@ -156,6 +170,7 @@
             margin: 20px auto;
             box-shadow: 0 8px 32px rgba(0,0,0,0.1);
             z-index: 10;
+            will-change: transform, opacity;
         }
 
         .particle {
@@ -163,6 +178,7 @@
             pointer-events: none;
             z-index: 999;
             animation: flyUp 3s linear forwards;
+            will-change: transform, opacity;
         }
         @keyframes flyUp {
             0% { transform: translateY(0) rotate(0deg); opacity: 1; }
@@ -173,7 +189,7 @@
             padding: 14px 10px;
             border-radius: 8px;
             text-transform: uppercase;
-            transition: 0.3s;
+            transition: transform 0.2s ease, opacity 0.3s ease, background 0.3s ease;
             cursor: pointer;
             letter-spacing: 1px;
             font-size: 0.7rem;
@@ -182,16 +198,27 @@
             border: 1px solid currentColor;
             background: transparent;
         }
+        .btn-official:active:not(:disabled) { transform: scale(0.97); }
         .btn-official:disabled { opacity: 0.3; cursor: not-allowed; }
 
         .timer-val { font-size: 1.8rem; display: block; font-weight: bold; }
         .timer-label { font-size: 0.5rem; text-transform: uppercase; letter-spacing: 1px; }
         
         .hidden-stage { display: none; }
-        .fade-in { animation: fadeIn 1s ease-in forwards; }
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .fade-in { animation: fadeIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
 
-        /* Scrollable Photo Grid Container for 11 Photos */
+        /* Native View Transitions API */
+        ::view-transition-old(root),
+        ::view-transition-new(root) {
+            animation-duration: 0.55s;
+            animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* Scrollable & Swipeable Photo Grid Container for 11 Photos */
         .photo-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -199,11 +226,20 @@
             width: 100%;
             max-height: 280px;
             overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            scroll-snap-type: y proximity;
             margin-top: 12px;
             padding: 6px;
             background: rgba(0, 0, 0, 0.2);
             border-radius: 10px;
             border: 1px solid rgba(255, 255, 255, 0.2);
+            cursor: grab;
+            user-select: none;
+            touch-action: pan-y;
+        }
+        .photo-grid.dragging {
+            cursor: grabbing;
+            scroll-snap-type: none;
         }
         .photo-grid img {
             width: 100%;
@@ -211,10 +247,26 @@
             object-fit: cover;
             border-radius: 6px;
             border: 1px solid rgba(255, 255, 255, 0.3);
+            scroll-snap-align: center;
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+            pointer-events: none;
         }
         .photo-grid img.col-span-2 {
             grid-column: span 2 / span 2;
             height: 120px;
+        }
+
+        /* CSS Scroll-Driven Animations where supported */
+        @supports (animation-timeline: view()) {
+            .photo-grid img {
+                animation: photoReveal linear both;
+                animation-timeline: view();
+                animation-range: entry 0% cover 25%;
+            }
+            @keyframes photoReveal {
+                from { opacity: 0.35; transform: scale(0.92) rotate(-1.5deg); }
+                to { opacity: 1; transform: scale(1) rotate(0deg); }
+            }
         }
 
         /* Open When Envelopes CSS */
@@ -234,11 +286,12 @@
             font-size: 0.6rem;
             text-transform: uppercase;
             cursor: pointer;
-            transition: 0.3s;
+            transition: transform 0.2s ease, background 0.3s ease;
             width: 100%;
         }
         .envelope-btn:active {
             background: rgba(255, 215, 0, 0.3);
+            transform: scale(0.96);
         }
         .note-modal {
             display: none;
@@ -251,6 +304,16 @@
             line-height: 1.6;
             font-style: italic;
             color: #fff;
+            animation: fadeIn 0.45s ease forwards;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
         }
     </style>
 </head>
@@ -307,85 +370,17 @@
                 <div class="text-center my-4">
                     <button class="btn-official border-yellow-500 text-yellow-400" onclick="togglePhotos()">View Our Memories 📸</button>
                     <div id="photo-container" style="display: none;" class="photo-grid">
-                        <img src="reply1.jpg" alt="Memory 1" onerror="this.style.display='none'">
-                        <img src="reply2.jpg" alt="Memory 2" onerror="this.style.display='none'">
-                        <img src="reply3.jpg" alt="Memory 3" onerror="this.style.display='none'">
-                        <img src="reply4.jpg" alt="Memory 4" onerror="this.style.display='none'">
-                        <img src="reply5.jpg" alt="Memory 5" onerror="this.style.display='none'">
-                        <img src="reply6.jpg" alt="Memory 6" onerror="this.style.display='none'">
-                        <img src="reply7.jpg" alt="Memory 7" onerror="this.style.display='none'">
-                        <img src="reply8.jpg" alt="Memory 8" onerror="this.style.display='none'">
-                        <img src="reply9.jpg" alt="Memory 9" onerror="this.style.display='none'">
-                        <img src="reply10.jpg" alt="Memory 10" onerror="this.style.display='none'">
-                        <img src="reply11.jpg" alt="Memory 11" class="col-span-2" onerror="this.style.display='none'">
-                    </div>
-                </div>
-
-                <p>This is me wishing you a birthday for the second time but still these 2 years felt like 20 years of connection, but just 2 months of experience. Anyways, Right now, I just want to express what you mean to me. You are the 'Maya' to my 'Wali', 'Junnu' to my 'Seenu', Beginning to my end, the heart to my body and the code for my html.</p>
-                <p>May God bless you not just with a long life but a very Prosperous, Happy, graceful and long life. Just so that you know, all my Du'as start with you, even those 30 days fasting, which was my first time, was for you. You are as important to me as Juliet was to Romeo, as Layla was to Majnu, Sun is for Earth and blood is for heart. All that I pray for is your wellness. If I had a thousand lives, I would still choose you, always, even if this was our story every time. Maybe, Just Maybe we can't meet in this life but even then, I'll wait for you. Even after death. Maybe in another life we'll meet again. (Hey I've added some small updates here, now if you want to tell me something without letting me know, then you can text me in this text box. That message won't reach me bit it'll give you a feeling that you've told me about that.)</p>
-                <p class="font-bold text-center text-sm mt-6">Again, wishing you a Very Happy Birthday, Mineyy❤️✨</p>
-                <p class="text-right text-yellow-500 font-bold mt-2">— Your Prince Charming</p>
-            </div>
-
-            <!-- Open When... Section -->
-            <div class="mt-8 text-center border-t border-yellow-500/30 pt-6">
-                <p class="text-xs mb-3 uppercase tracking-widest text-yellow-400">💌 Open When...</p>
-                <div class="envelope-grid">
-                    <button class="envelope-btn" onclick="openNote('When you\'re stressed', 'Take a deep breath, Mineyy. Close your eyes for a second and remember how capable you are. Whatever is stressing you out right now does not stand a chance against your smile. I am right here cheering for you, always.')">When you're stressed</button>
-                    <button class="envelope-btn" onclick="openNote('When you miss me', 'If you are reading this, it means you miss me. Well, guess what? I am probably missing you ten times more right now! Close your eyes, feel the warmth, and remember you carry a piece of my heart with you.')">When you miss me</button>
-                    <button class="envelope-btn" onclick="openNote('On a bad day', 'Some days are just heavy, and that is okay. You do not have to be strong every single second. But never forget that even on your darkest days, you are the brightest light in my life. Smile a little, okay?')">On a bad day</button>
-                    <button class="envelope-btn" onclick="openNote('When you need to smile', 'Remember that time... wait, just look in a mirror right now. That gorgeous smile of yours? Yeah, that is the exact reason why I fell for you. Keep wearing it like a crown, Princess.')">When you need a smile</button>
-                </div>
-                <div id="note-display" class="note-modal"></div>
-            </div>
-
-            <!-- Custom Message Box for Rida -->
-            <div class="mt-6 text-center border-t border-yellow-500/30 pt-4">
-                <p class="text-xs mb-2 text-yellow-400 uppercase tracking-widest">Leave a message for me 💬</p>
-                <input type="text" id="rida-message" placeholder="Type your heart out here..." class="w-full p-3 bg-black/30 border border-yellow-500/40 rounded-lg text-white text-xs mb-2 focus:outline-none">
-                <button class="btn-official border-yellow-500 text-yellow-400" onclick="sendCustomMessage()">Send to My Heart ❤️</button>
-            </div>
-            
-            <button id="btn-stop-28" class="btn-official border-yellow-500 text-yellow-500 mt-6" onclick="stop28th()">Thank You Prince Charming</button>
-
-            <div id="q28-area" class="hidden-stage mt-8 text-center">
-                <p class="text-xs mb-4 text-yellow-400 uppercase tracking-widest">if there was any chance of us being together, will you accept me?</p>
-                <div class="space-y-2">
-                    <button class="btn-ofast for me, Be happy. Genuinely. And yes, make sure to check this again tomorrow"
-            </p>
-            <button id="btn-stop-27" class="btn-official" onclick="stop27th()">Thank You Bestie</button>
-            
-            <div id="q27-area" class="hidden-stage mt-8 text-center">
-                <p class="text-xs mb-4 uppercase tracking-widest">Are you excited for tomorrow?</p>
-                <div class="space-y-2">
-                    <button class="btn-official q27-btn" onclick="reply27(this, 'yeah that\'s the spirit!')">Obviously I am</button>
-                    <button class="btn-official q27-btn" onclick="reply27(this, 'wait, what? Why? If something\'s bothering you, you can always reach out to me and talk your heart out. Alright?')">Not sure</button>
-                </div>
-                <p id="reply-text-27" class="mt-6 italic text-yellow-500 text-sm"></p>
-                <button id="wait-btn" class="hidden-stage btn-official bg-pink-700 text-white mt-4" onclick="location.reload()">I'm waiting...</button>
-            </div>
-        </div>
-
-        <div id="section-28" class="hidden-stage glass-box fade-in">
-            <h1 class="font-bold text-lg text-center mb-6 uppercase tracking-tighter">A Very Happy Birthday Rida!! جنم دن مُبارک ہو ردا!!</h1>
-            <div class="text-[11px] space-y-4 leading-relaxed">
-                <p><strong>Finally you've turned 18!</strong> winning a number of hearts, breaking a few, catching all the achievements you can, trying to be the best, but still not too harsh on yourself, there might've been some chaos in your life, some deep joys, but in the end, all that matters is that you are happy and satisfied.</p>
-                
-                <!-- Interactive Memories Button & 11-Photo Scrollable Grid -->
-                <div class="text-center my-4">
-                    <button class="btn-official border-yellow-500 text-yellow-400" onclick="togglePhotos()">View Our Memories 📸</button>
-                    <div id="photo-container" style="display: none;" class="photo-grid">
-                        <img src="reply1.jpg" alt="Memory 1" onerror="this.style.display='none'">
-                        <img src="reply2.jpg" alt="Memory 2" onerror="this.style.display='none'">
-                        <img src="reply3.jpg" alt="Memory 3" onerror="this.style.display='none'">
-                        <img src="reply4.jpg" alt="Memory 4" onerror="this.style.display='none'">
-                        <img src="reply5.jpg" alt="Memory 5" onerror="this.style.display='none'">
-                        <img src="reply6.jpg" alt="Memory 6" onerror="this.style.display='none'">
-                        <img src="reply7.jpg" alt="Memory 7" onerror="this.style.display='none'">
-                        <img src="reply8.jpg" alt="Memory 8" onerror="this.style.display='none'">
-                        <img src="reply9.jpg" alt="Memory 9" onerror="this.style.display='none'">
-                        <img src="reply10.jpg" alt="Memory 10" onerror="this.style.display='none'">
-                        <img src="reply11.jpg" alt="Memory 11" class="col-span-2" onerror="this.style.display='none'">
+                        <img src="reply1.jpg" alt="Memory 1" decoding="async" onerror="this.style.display='none'">
+                        <img src="reply2.jpg" alt="Memory 2" decoding="async" onerror="this.style.display='none'">
+                        <img src="reply3.jpg" alt="Memory 3" decoding="async" onerror="this.style.display='none'">
+                        <img src="reply4.jpg" alt="Memory 4" decoding="async" onerror="this.style.display='none'">
+                        <img src="reply5.jpg" alt="Memory 5" decoding="async" onerror="this.style.display='none'">
+                        <img src="reply6.jpg" alt="Memory 6" decoding="async" onerror="this.style.display='none'">
+                        <img src="reply7.jpg" alt="Memory 7" decoding="async" onerror="this.style.display='none'">
+                        <img src="reply8.jpg" alt="Memory 8" decoding="async" onerror="this.style.display='none'">
+                        <img src="reply9.jpg" alt="Memory 9" decoding="async" onerror="this.style.display='none'">
+                        <img src="reply10.jpg" alt="Memory 10" decoding="async" onerror="this.style.display='none'">
+                        <img src="reply11.jpg" alt="Memory 11" class="col-span-2" decoding="async" onerror="this.style.display='none'">
                     </div>
                 </div>
 
@@ -436,6 +431,93 @@
         // Audio Elements
         const song1 = document.getElementById('audio-phase1');
         const song2 = document.getElementById('audio-phase2');
+        const activeFadeIntervals = new WeakMap();
+
+        // Smooth Audio Fade Helpers (Web-safe volume ramping)
+        function fadeInAudio(audioEl, duration = 1800, targetVol = 1) {
+            if (!audioEl) return;
+            clearInterval(activeFadeIntervals.get(audioEl));
+            audioEl.volume = 0;
+            audioEl.play().catch(() => {});
+            const steps = 30;
+            const stepTime = duration / steps;
+            const delta = targetVol / steps;
+            const timer = setInterval(() => {
+                const next = Math.min(targetVol, audioEl.volume + delta);
+                audioEl.volume = next;
+                if (next >= targetVol) clearInterval(timer);
+            }, stepTime);
+            activeFadeIntervals.set(audioEl, timer);
+        }
+
+        function fadeOutAudio(audioEl, duration = 1200) {
+            if (!audioEl) return;
+            clearInterval(activeFadeIntervals.get(audioEl));
+            const startVol = audioEl.volume || 1;
+            const steps = 25;
+            const stepTime = duration / steps;
+            const delta = startVol / steps;
+            const timer = setInterval(() => {
+                const next = Math.max(0, audioEl.volume - delta);
+                audioEl.volume = next;
+                if (next <= 0) {
+                    clearInterval(timer);
+                    audioEl.pause();
+                }
+            }, stepTime);
+            activeFadeIntervals.set(audioEl, timer);
+        }
+
+        // Smooth Stage Transition Helper (View Transitions API + fallback)
+        function runViewTransition(callback) {
+            if (document.startViewTransition) {
+                document.startViewTransition(callback);
+            } else {
+                callback();
+            }
+        }
+
+        // Background Photo Preloader
+        function preloadGalleryImages() {
+            const imgs = [
+                'reply1.jpg','reply2.jpg','reply3.jpg','reply4.jpg',
+                'reply5.jpg','reply6.jpg','reply7.jpg','reply8.jpg',
+                'reply9.jpg','reply10.jpg','reply11.jpg'
+            ];
+            imgs.forEach(src => {
+                const i = new Image();
+                i.src = src;
+            });
+        }
+
+        // Touch / Pointer Drag Scroll for Photo Grid
+        function enableDragScroll(container) {
+            let isDown = false;
+            let startY = 0;
+            let scrollStart = 0;
+
+            container.addEventListener('pointerdown', (e) => {
+                isDown = true;
+                container.classList.add('dragging');
+                startY = e.clientY;
+                scrollStart = container.scrollTop;
+                container.setPointerCapture(e.pointerId);
+            });
+
+            container.addEventListener('pointermove', (e) => {
+                if (!isDown) return;
+                const walk = (e.clientY - startY) * 1.3;
+                container.scrollTop = scrollStart - walk;
+            });
+
+            const endDrag = () => {
+                isDown = false;
+                container.classList.remove('dragging');
+            };
+            container.addEventListener('pointerup', endDrag);
+            container.addEventListener('pointercancel', endDrag);
+            container.addEventListener('pointerleave', endDrag);
+        }
 
         function unlockAudio() {
             song1.play().then(() => { 
@@ -448,7 +530,10 @@
                 song2.currentTime = 0; 
             }).catch(e => console.log("Audio 2 waiting"));
 
-            document.getElementById('gesture-layer').style.display = 'none';
+            preloadGalleryImages();
+            runViewTransition(() => {
+                document.getElementById('gesture-layer').style.display = 'none';
+            });
             sendTelegramNotification("🌹 Alert: Rida just opened 'The Journey' website!");
             init();
         }
@@ -469,6 +554,9 @@
 
         function init() {
             const now = new Date().getTime();
+            const photoGrid = document.getElementById('photo-container');
+            if (photoGrid) enableDragScroll(photoGrid);
+
             if (now >= date28) {
                 document.getElementById('timer-title').innerText = "Loading The Second Surprise";
                 document.getElementById('timer-grid').style.display = 'none';
@@ -496,16 +584,20 @@
 
         function trigger27th() {
             spawnEmojis(['🎉','✨','🎊','☀️']);
-            document.getElementById('main-body').className = 'theme-27';
-            song1.play().catch(e => {});
-            document.getElementById('section-countdown').style.display = 'none';
-            document.getElementById('section-27').style.display = 'block';
+            runViewTransition(() => {
+                document.getElementById('main-body').className = 'theme-27';
+                document.getElementById('section-countdown').style.display = 'none';
+                document.getElementById('section-27').style.display = 'block';
+            });
+            fadeInAudio(song1, 1800, 1);
         }
 
         function stop27th() {
-            song1.pause();
-            document.getElementById('btn-stop-27').style.display = 'none';
-            document.getElementById('q27-area').style.display = 'block';
+            fadeOutAudio(song1, 1000);
+            runViewTransition(() => {
+                document.getElementById('btn-stop-27').style.display = 'none';
+                document.getElementById('q27-area').style.display = 'block';
+            });
         }
 
         function reply27(btn, msg) {
@@ -518,17 +610,21 @@
 
         function trigger28th() {
             spawnEmojis(['✨','🎊','💗','🎉','❤️','💐','🌹']);
-            document.getElementById('main-body').className = 'theme-28';
-            song2.play().catch(e => {});
-            document.getElementById('section-countdown').style.display = 'none';
-            document.getElementById('section-28').style.display = 'block';
+            runViewTransition(() => {
+                document.getElementById('main-body').className = 'theme-28';
+                document.getElementById('section-countdown').style.display = 'none';
+                document.getElementById('section-28').style.display = 'block';
+            });
+            fadeInAudio(song2, 2000, 1);
             sendTelegramNotification("🎂 ALERT: She unlocked her Birthday Surprise (28th May)!");
         }
 
         function stop28th() {
-            song2.pause();
-            document.getElementById('btn-stop-28').style.display = 'none';
-            document.getElementById('q28-area').style.display = 'block';
+            fadeOutAudio(song2, 1200);
+            runViewTransition(() => {
+                document.getElementById('btn-stop-28').style.display = 'none';
+                document.getElementById('q28-area').style.display = 'block';
+            });
         }
 
         function finalFinish(btn, msg) {
@@ -541,12 +637,14 @@
         // Toggle Photos & Alert Telegram
         function togglePhotos() {
             const container = document.getElementById('photo-container');
-            if (container.style.display === 'grid') {
-                container.style.display = 'none';
-            } else {
-                container.style.display = 'grid';
-                sendTelegramNotification("📸 Photos: She clicked to view the memories photos!");
-            }
+            runViewTransition(() => {
+                if (container.style.display === 'grid') {
+                    container.style.display = 'none';
+                } else {
+                    container.style.display = 'grid';
+                    sendTelegramNotification("📸 Photos: She clicked to view the memories photos!");
+                }
+            });
         }
 
         // Open When Handler + Telegram Alert
@@ -569,6 +667,13 @@
                 alert("Please write something first");
             }
         }
+
+        // Register Service Worker for Offline Support & Installability
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
+        }
     </script>
 </body>
-</html>
+</html>   
